@@ -2,3 +2,5 @@ __pycache__/
 .gcloudignore
 .DS_Store
 static/gboost.joblib
+# rebuilt by the scheduled job
+site/data/pm25.json

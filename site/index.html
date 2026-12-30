@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsRain: PM2.5 รายอำเภอ</title>
+<meta name="description" content="แผนที่สีคุณภาพอากาศ PM2.5 รายอำเภอทั่วประเทศไทย">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <button id="lang" type="button"></button>
+</header>
+<p id="preview"><strong data-t="preview"></strong> <span data-t="previewText"></span></p>
+<div id="controls">
+  <div id="days" role="group"></div>
+  <div class="find">
+    <input id="search" list="names" autocomplete="off">
+    <datalist id="names"></datalist>
+    <button id="locate" type="button" data-t="locate"></button>
+  </div>
+</div>
+<p id="notice" role="alert" hidden></p>
+<main>
+  <div id="map"></div>
+  <aside>
+    <section id="card" aria-live="polite"></section>
+    <section>
+      <h2 data-t="legend"></h2>
+      <ul id="legend"></ul>
+      <p class="note" data-t="estimated"></p>
+    </section>
+  </aside>
+</main>
+<details id="table">
+  <summary data-t="table"></summary>
+  <div class="scroll"><table><thead></thead><tbody></tbody></table></div>
+</details>
+<footer>
+  <p id="updated"></p>
+  <p data-t="credit"></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
