@@ -1,13 +1,13 @@
-name: Update and publish the PM2.5 map
+name: Update and publish the PM2.5 and rain map
 
-# If fetching fails, nothing is deployed: the last good map stays up, and the page
+# If fetching dust fails, nothing is deployed: the last good map stays up, and the page
 # itself warns visitors once its data is more than 12 hours old.
 on:
   schedule:
     - cron: "23 */2 * * *" # every 2 h keeps well inside Open-Meteo's free daily quota
   push:
     branches: [main]
-    paths: ["site/**", "pipeline/pm25.py", ".github/workflows/pages.yml"]
+    paths: ["site/**", "pipeline/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -31,8 +31,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install requests==2.34.2
+      - run: pip install -r pipeline/requirements.txt
       - run: python pipeline/pm25.py
+      - name: Rain forecast, or the last published one if this fails
+        timeout-minutes: 8
+        run: |
+          python pipeline/rain.py || {
+            echo "::warning::rain forecast failed; reusing the published one"
+            curl -fsS https://jakramate.github.io/dsrain/data/rain.json -o site/data/rain.json || rm -f site/data/rain.json
+          }
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

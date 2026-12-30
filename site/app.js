@@ -3,6 +3,9 @@ import { createMap } from "./map.js";
 // Upper limits of the first four levels, µg/m³ over 24 h (Thai AQI standard).
 const LIMITS = [15, 25, 37.5, 75];
 const RANGES = ["0–15", "15.1–25", "25.1–37.5", "37.6–75", "> 75"];
+// Rain is the average amount to expect, so big storms are smoothed out (mm a day)
+const RAIN_LIMITS = [1, 5, 10, 20];
+const RAIN_RANGES = ["0–1", "1.1–5", "5.1–10", "10.1–20", "> 20"];
 const STALE_HOURS = 12;
 const T = {
   th: {
@@ -49,6 +52,31 @@ const T = {
   },
 };
 
+// The rain view replaces these texts and keeps the rest
+const RAIN = {
+  th: {
+    title: "พรุ่งนี้ฝนจะตกไหม? (ฝนรายจังหวัด)", now: "วันนี้", count: n => `${n} จังหวัด`,
+    previewText: "การคาดการณ์จากแบบจำลองวิจัย ไม่ใช่คำเตือนพายุหรือน้ำท่วม โปรดติดตามประกาศของกรมอุตุนิยมวิทยา",
+    table: "ดูเป็นตาราง (เรียงจากฝนมากไปน้อย)", cols: ["จังหวัด", "", "ระดับ", "มม."],
+    estimated: "คาดการณ์ด้วยแบบจำลอง boosting ของ dsRain จากดัชนี BoB และ Sumatra ร่วมกับฝนในสัปดาห์ที่ผ่านมา ทดสอบกับข้อมูล 4 ปีแล้วแม่นกว่าค่าเฉลี่ยตามฤดูกาลเล็กน้อย ทุกอำเภอในจังหวัดเดียวกันมีสีเดียวกัน",
+    credit: "ข้อมูลฝน: Open-Meteo · ระดับน้ำทะเล: NOAA CoastWatch · ขอบเขตอำเภอ: OpenGISData-Thailand (CC BY 4.0) · ถนนและแหล่งน้ำ: OpenStreetMap",
+    avgDay: "ปริมาณฝนที่คาดไว้ทั้งวัน (ทั้งจังหวัด)",
+    levels: ["แทบไม่มีฝน", "ฝนเล็กน้อย", "ฝนปานกลาง", "ฝนค่อนข้างมาก", "ฝนมาก"],
+    advice: ["ไม่น่าต้องใช้ร่ม", "อาจมีฝนบางช่วง พกร่มไว้ก็ดี", "น่าจะมีฝน ควรพกร่ม", "น่าจะมีฝนมาก เผื่อเวลาเดินทาง", "น่าจะมีฝนหนัก ติดตามประกาศของกรมอุตุนิยมวิทยา"],
+  },
+  en: {
+    title: "Will it rain tomorrow? (Rain by province)", now: "Today", count: n => `${n} provinces`,
+    previewText: "A forecast from a research model, not a storm or flood warning. Please follow the Thai Meteorological Department.",
+    table: "View as a table (most rain first)", cols: ["Province", "", "Level", "mm"],
+    estimated: "Forecast by dsRain's boosting model from the BoB and Sumatra indexes and the past week's rain. Tested on 4 years, it was slightly better than the seasonal average. All districts in a province share one colour.",
+    credit: "Rain data: Open-Meteo · Sea level: NOAA CoastWatch · District boundaries: OpenGISData-Thailand (CC BY 4.0) · Roads and water: OpenStreetMap",
+    avgDay: "expected rain for the day (whole province)",
+    levels: ["Hardly any rain", "Light rain", "Moderate rain", "Fairly heavy rain", "Heavy rain"],
+    advice: ["You probably won't need an umbrella", "Some rain is possible, so an umbrella may help", "Rain is likely, so take an umbrella", "A lot of rain is likely, so allow extra travel time", "Heavy rain is likely. Follow the Meteorological Department"],
+  },
+};
+const MODES = { pm: { th: "ฝุ่น PM2.5", en: "PM2.5 dust" }, rain: { th: "ฝน", en: "Rain" } };
+
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -57,17 +85,24 @@ const el = (tag, cls, text) => {
   return e;
 };
 const css = getComputedStyle(document.documentElement);
-const COLORS = [0, 1, 2, 3, 4].map(i => css.getPropertyValue(`--l${i}`).trim());
+// Levels 0-4 are dust and 5-9 are rain, so one map layer can paint both
+const COLORS = ["l", "r"].flatMap(k => [0, 1, 2, 3, 4].map(i => css.getPropertyValue(`--${k}${i}`).trim()));
 const NONE = css.getPropertyValue("--none").trim();
 
-let lang = "th", day = 0, chosen = null, data, view, message = null;
+let lang = "th", day = 0, chosen = null, data, view, message = null, mode = "pm";
+const sets = {};
 const byId = new Map();
 try { if (localStorage.getItem("lang") === "en") lang = "en"; } catch {}
 
-const t = () => T[lang];
-const value = (id, k = day) => data.values[id]?.[k] ?? null;
-const level = v => { if (v == null) return -1; const i = LIMITS.findIndex(x => v <= x); return i < 0 ? 4 : i; };
-const swatch = i => { const s = el("span", "sw"); s.style.background = COLORS[i] ?? NONE; return s; };
+const raining = () => mode === "rain";
+const t = () => raining() ? { ...T[lang], ...RAIN[lang] } : T[lang];
+const unit = () => raining() ? (lang === "th" ? "มม." : "mm") : "µg/m³";
+const value = (id, k = day) => data.values[raining() ? byId.get(id).properties.pid : id]?.[k] ?? null;
+const level = v => { if (v == null) return -1; const i = (raining() ? RAIN_LIMITS : LIMITS).findIndex(x => v <= x); return i < 0 ? 4 : i; };
+const paint = i => i < 0 ? -1 : i + (raining() ? 5 : 0);
+const swatch = i => { const s = el("span", "sw"); s.style.background = COLORS[paint(i)] ?? NONE; return s; };
+// Rain is by province, so lists and counts use one district to stand for each
+const areas = () => { const seen = new Set(); return [...byId.values()].map(f => f.properties).filter(p => !raining() || (!seen.has(p.pid) && seen.add(p.pid))); };
 const levelName = i => t().levels[i] ?? t().nodata;
 const name = p => p[lang], province = p => p["p" + lang];
 const label = p => `${name(p)}, ${province(p)}`;
@@ -85,23 +120,23 @@ function drawCard() {
   card.append(row);
   if (v == null) return;
   card.append(el("p", "", t().advice[i]));
-  const before = value(chosen, 3);
+  const before = raining() ? null : value(chosen, 3);
   if (day === 0 && before != null) {
     const d = v - before, big = Math.max(2, before * 0.1);
     card.append(el("p", "", d > big ? t().up : d < -big ? t().down : t().same));
   }
-  card.append(el("small", "", `${v.toFixed(1)} µg/m³ · ${day ? t().avgDay : t().avgNow}`));
+  card.append(el("small", "", `${v.toFixed(1)} ${unit()} · ${day || raining() ? t().avgDay : t().avgNow}`));
 }
 
 function drawTable() {
   const head = el("tr");
   t().cols.forEach((c, i) => head.append(el("th", i === 3 ? "num" : "", c)));
   document.querySelector("#table thead").replaceChildren(head);
-  const rows = [...byId.values()].map(f => f.properties)
+  const rows = areas()
     .sort((a, b) => (value(b.id) ?? -1) - (value(a.id) ?? -1)).map(p => {
       const v = value(p.id), i = level(v), tr = el("tr"), td = el("td");
       td.append(swatch(i), levelName(i));
-      tr.append(el("td", "", name(p)), el("td", "", province(p)), td, el("td", "num", v?.toFixed(1) ?? "–"));
+      tr.append(el("td", "", raining() ? province(p) : name(p)), el("td", "", raining() ? "" : province(p)), td, el("td", "num", v?.toFixed(1) ?? "–"));
       return tr;
     });
   document.querySelector("#table tbody").replaceChildren(...rows);
@@ -114,26 +149,24 @@ function draw() {
   $("search").placeholder = t().search;
   $("search").setAttribute("aria-label", t().search);
   if (!data) return;
+  buttons("modes", Object.keys(MODES).filter(m => sets[m]).map(m => [m, MODES[m][lang]]), mode, setMode);
 
-  const names = [t().now, ...data.days.map((d, i) => {
+  // Dust starts with "now" and then its two dates; rain has only dates, the first being today
+  const names = [...(raining() ? [] : [t().now]), ...data.days.map((d, i) => {
+    if (raining()) i -= 1;
     const s = new Date(d + "T12:00+07:00").toLocaleDateString(lang === "th" ? "th-TH" : "en-GB",
       { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
-    return i === 0 && !stale() ? `${t().tomorrow} (${s})` : s;
+    if (new Date(data.generated).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }) !== new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })) return s;
+    return i === 0 ? `${t().tomorrow} (${s})` : i < 0 ? t().now : s;
   })];
-  $("days").replaceChildren(...names.map((n, i) => {
-    const b = el("button", "", n);
-    b.type = "button";
-    b.setAttribute("aria-pressed", i === day);
-    b.onclick = () => { day = i; draw(); $("days").children[i].focus(); };
-    return b;
-  }));
+  buttons("days", names.map((n, i) => [i, n]), day, i => { day = i; draw(); });
 
   const counts = [0, 0, 0, 0, 0];
-  for (const id of byId.keys()) counts[level(value(id))]++;
+  for (const p of areas()) counts[level(value(p.id))]++;
   $("legend").replaceChildren(...t().levels.map((n, i) => {
     const li = el("li");
     li.append(swatch(i), el("span", "", n), el("span", "n", t().count(counts[i])));
-    li.title = `${RANGES[i]} µg/m³`;
+    li.title = `${(raining() ? RAIN_RANGES : RANGES)[i]} ${unit()}`;
     return li;
   }));
   $("names").replaceChildren(...[...byId.values()].map(l => { const o = el("option"); o.value = label(l.properties); return o; }));
@@ -141,11 +174,30 @@ function draw() {
   const warn = message ? t()[message] : stale() ? t().stale(when(data.generated)) : "";
   $("notice").textContent = warn;
   $("notice").hidden = !warn;
-  view?.draw([...byId.keys()].map(id => [id, level(value(id))]), chosen);
+  view?.draw([...byId.keys()].map(id => [id, paint(level(value(id)))]), chosen);
   drawCard();
   if ($("table").open) drawTable();
 }
 const stale = () => Date.now() - new Date(data.generated) > STALE_HOURS * 36e5;
+
+function buttons(id, items, current, pick) {
+  $(id).replaceChildren(...items.map(([key, text], i) => {
+    const b = el("button", "", text);
+    b.type = "button";
+    b.setAttribute("aria-pressed", key === current);
+    b.onclick = () => { pick(key); $(id).children[i].focus(); };
+    return b;
+  }));
+}
+
+function setMode(m) {
+  mode = m;
+  data = sets[m];
+  day = m === "rain" ? data.days.length - 1 : 0; // rain opens on tomorrow
+  message = null;
+  history.replaceState(null, "", m === "rain" ? "#rain" : location.pathname + location.search);
+  draw();
+}
 
 function choose(id, zoom) {
   chosen = id;
@@ -212,6 +264,12 @@ $("table").ontoggle = () => { if (data && $("table").open) drawTable(); };
 
 draw();
 const load = (f, o) => fetch("data/" + f, o).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); });
-Promise.all([load("districts.json"), load("provinces.json"), load("labels.json"), load("pm25.json", { cache: "no-cache" })])
-  .then(([d, p, n, v]) => { data = v; setup(d, p, n); draw(); })
+Promise.all([load("districts.json"), load("provinces.json"), load("labels.json"), load("pm25.json", { cache: "no-cache" }),
+  load("rain.json", { cache: "no-cache" }).catch(e => { console.warn(e); return null; })]) // dust still works without rain
+  .then(([d, p, n, v, r]) => {
+    sets.pm = data = v;
+    if (r) sets.rain = r;
+    setup(d, p, n);
+    r && location.hash === "#rain" ? setMode("rain") : draw();
+  })
   .catch(e => { console.error(e); $("notice").textContent = t().failed; $("notice").hidden = false; });

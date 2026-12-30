@@ -2,6 +2,7 @@
   color-scheme: light dark;
   --page: #f9f9f9; --surface: #fff; --ink: #191919; --ink2: #595959; --line: #d9d9d9; --accent: #1b64be;
   --l0: #93cff2; --l1: #93cd9b; --l2: #fff0a0; --l3: #f6a860; --l4: #d95f66; --none: #c9c9c9;
+  --r0: #f3ecdc; --r1: #cfe2f3; --r2: #9dc3e6; --r3: #5f9bd1; --r4: #2f6fae;
  
 }
 @media (prefers-color-scheme: dark) {
@@ -21,11 +22,11 @@ button:hover { border-color: var(--ink2); }
 #preview { margin: 0 0 10px; font-size: .88rem; line-height: 1.45; color: var(--ink2); }
 #preview strong { color: var(--page); background: var(--ink); border-radius: 5px; padding: 1px 8px; margin-right: 4px; }
 #controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-#days { display: flex; }
-#days button { border-radius: 0; margin-left: -1px; }
-#days button:first-child { border-radius: 8px 0 0 8px; margin: 0; }
-#days button:last-child { border-radius: 0 8px 8px 0; }
-#days button[aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.group { display: flex; }
+.group button { border-radius: 0; margin-left: -1px; }
+.group button:first-child { border-radius: 8px 0 0 8px; margin: 0; }
+.group button:last-child { border-radius: 0 8px 8px 0; }
+.group button[aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
 .find { display: flex; min-width: 0; gap: 8px; flex: 1 1 300px; }
 #search { flex: 1 1 0; width: 0; min-width: 0; }
 #locate { white-space: nowrap; }
@@ -61,7 +62,7 @@ footer { margin-top: 16px; } footer p { margin: 4px 0; }
 .name.sub { font-size: 11.5px; font-weight: 400; color: #3d3d3d; }
 .tip { position: absolute; top: 0; left: 0; z-index: 5; pointer-events: none; padding: 6px 10px; border-radius: 8px; font-size: .9rem; line-height: 1.35;
   white-space: nowrap; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.18); }
-@media (max-width: 480px) { #days { width: 100%; } #days button { flex: 1 1 auto; padding: 7px 6px; font-size: .92rem; } .find { flex-basis: 100%; } #locate { padding: 7px 10px; } }
+@media (max-width: 480px) { .group { width: 100%; } .group button { flex: 1 1 auto; padding: 7px 6px; font-size: .92rem; } .find { flex-basis: 100%; } #locate { padding: 7px 10px; } }
 #map .maplibregl-ctrl-attrib { color: #333; font-size: 10.5px; line-height: 1.4; }
 summary { padding: 9px 0; }
 #table { padding-block: 3px; }
