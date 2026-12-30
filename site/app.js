@@ -11,7 +11,7 @@ const T = {
   th: {
     join: "ช่วยกันวัดฝุ่น", joinCard: "สีนี้เป็นค่าประมาณ ช่วยทำให้เป็นค่าจริง",
     preview: "ทดลองใช้", previewText: "สีบนแผนที่ยังไม่ได้ตรวจสอบกับสถานีวัดจริง โปรดอย่าใช้ตัดสินใจเรื่องสุขภาพเพียงแหล่งเดียว",
-    title: "วันนี้อากาศแถวบ้านคุณเป็นอย่างไร (PM2.5 รายอำเภอ)", other: "English",
+    title: "วันนี้อากาศแถวบ้านคุณเป็นอย่างไร (PM2.5)", other: "English",
     now: "ขณะนี้", tomorrow: "พรุ่งนี้", search: "ค้นหาอำเภอ/เขต", locate: "ตำแหน่งของฉัน",
     legend: "ความหมายของสี", count: n => `${n} อำเภอ`, table: "ดูเป็นตาราง (เรียงจากฝุ่นมากไปน้อย)",
     estimated: "สีทั้งหมดเป็นค่าประมาณจากแบบจำลอง ไม่ใช่ค่าจากเครื่องวัด แบบจำลองมีความละเอียดประมาณ 45 กม. อำเภอใกล้กันจึงมักมีสีเดียวกัน",
@@ -33,7 +33,7 @@ const T = {
   en: {
     join: "Help measure", joinCard: "This colour is an estimate. Help make it real",
     preview: "Preview", previewText: "These colours have not been checked against real stations. Please do not rely on them alone for health decisions.",
-    title: "How is the air near you? (PM2.5 by district)", other: "ไทย",
+    title: "How is the air near you? (PM2.5)", other: "ไทย",
     now: "Now", tomorrow: "Tomorrow", search: "Find a district", locate: "My location",
     legend: "What the colours mean", count: n => `${n} districts`, table: "View as a table (most dust first)",
     estimated: "All colours are model estimates, not sensor readings. The model's detail is about 45 km, so neighbouring districts often share a colour.",
@@ -57,7 +57,7 @@ const T = {
 // The rain view replaces these texts and keeps the rest
 const RAIN = {
   th: {
-    title: "พรุ่งนี้ฝนจะตกไหม (ฝนรายจังหวัด)", now: "วันนี้", count: n => `${n} จังหวัด`,
+    title: "พรุ่งนี้ฝนจะตกไหม", now: "วันนี้", count: n => `${n} จังหวัด`,
     previewText: "การคาดการณ์จากแบบจำลองวิจัย ไม่ใช่คำเตือนพายุหรือน้ำท่วม โปรดติดตามประกาศของกรมอุตุนิยมวิทยา",
     table: "ดูเป็นตาราง (เรียงจากฝนมากไปน้อย)", cols: ["จังหวัด", "", "ระดับ", "มม."],
     estimated: "คาดการณ์ด้วยแบบจำลอง boosting ของ dsRain จากดัชนี BoB และ Sumatra ร่วมกับฝนในสัปดาห์ที่ผ่านมา ทดสอบกับข้อมูล 4 ปีแล้วแม่นกว่าค่าเฉลี่ยตามฤดูกาลเล็กน้อย ทุกอำเภอในจังหวัดเดียวกันมีสีเดียวกัน",
@@ -67,7 +67,7 @@ const RAIN = {
     advice: ["ไม่น่าต้องใช้ร่ม", "อาจมีฝนบางช่วง พกร่มไว้ก็ดี", "น่าจะมีฝน ควรพกร่ม", "น่าจะมีฝนมาก เผื่อเวลาเดินทาง", "น่าจะมีฝนหนัก ติดตามประกาศของกรมอุตุนิยมวิทยา"],
   },
   en: {
-    title: "Will it rain tomorrow? (Rain by province)", now: "Today", count: n => `${n} provinces`,
+    title: "Will it rain tomorrow?", now: "Today", count: n => `${n} provinces`,
     previewText: "A forecast from a research model, not a storm or flood warning. Please follow the Thai Meteorological Department.",
     table: "View as a table (most rain first)", cols: ["Province", "", "Level", "mm"],
     estimated: "Forecast by dsRain's boosting model from the BoB and Sumatra indexes and the past week's rain. Tested on 4 years, it was slightly better than the seasonal average. All districts in a province share one colour.",
