@@ -21,12 +21,15 @@ const road = (id, classes, minzoom, width) => {
   ];
 };
 
-function style(districts, provinces, colors, none) {
+function style(districts, provinces, names, colors, none) {
   const shade = ["coalesce", ["feature-state", "level"], -1];
   const pick = ["match", shade, ...colors.flatMap((c, i) => [i, c]), none];
   return { version: 8, sources: {
     osm: { type: "vector", url: TILES },
     districts: { type: "geojson", data: districts, promoteId: "id", tolerance: 0.1 },
+    // one point per district, beside its name: never where the sensor is
+    points: { type: "geojson", promoteId: "id", data: { type: "FeatureCollection", features: names.district.map(([, , lon, lat, id]) =>
+      ({ type: "Feature", properties: { id }, geometry: { type: "Point", coordinates: [lon, lat] } })) } },
     provinces: { type: "geojson", data: provinces, tolerance: 0.1 },
   }, layers: [
     { id: "land", type: "background", paint: { "background-color": LAND } },
@@ -46,6 +49,11 @@ function style(districts, provinces, colors, none) {
     ...road("main", ["motorway", "trunk"], 5.5, grow(5.5, 0.6, 8, 1.4, 14, 6)),
     { id: "province-lines", type: "line", source: "provinces",
       paint: { "line-color": "#191919", "line-opacity": 0.65, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.7, 10, 2] } },
+    { id: "sensors", type: "circle", source: "points", filter: ["in", ["get", "id"], ["literal", []]],
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 2.5, 9, 4.5], "circle-stroke-width": 1.6,
+        "circle-color": ["case", ["boolean", ["feature-state", "sure"], false], "#191919", "#fff"],
+        "circle-stroke-color": ["case", ["boolean", ["feature-state", "sure"], false], "#fff", "#191919"],
+        "circle-translate": ["interpolate", ["linear"], ["zoom"], 7.3, ["literal", [0, 0]], 7.5, ["literal", [0, 15]]] } },
     { id: "chosen", type: "line", source: "districts", filter: ["==", ["get", "id"], ""], layout: { "line-join": "round" },
       paint: { "line-color": "#000", "line-width": 3.5 } },
   ] };
@@ -91,7 +99,7 @@ function placeNames(map, names, getLang, loadSub) {
 }
 
 export function createMap({ container, districts, provinces, names, colors, none, bounds, getLang, loadSub, onPick, tip }) {
-  const map = new maplibregl.Map({ container, style: style(districts, provinces, colors, none), bounds,
+  const map = new maplibregl.Map({ container, style: style(districts, provinces, names, colors, none), bounds,
     fitBoundsOptions: { padding: 12 }, minZoom: 4, maxZoom: 12.5, dragRotate: false, pitchWithRotate: false, touchPitch: false,
     attributionControl: { compact: false } });
   map.touchZoomRotate.disableRotation();
@@ -122,11 +130,13 @@ export function createMap({ container, districts, provinces, names, colors, none
     if (!latest || !map.getSource("districts")) return;
     for (const [id, level] of latest.levels) map.setFeatureState({ source: "districts", id }, { level });
     map.setFilter("chosen", ["==", ["get", "id"], latest.chosen ?? ""]);
+    for (const [id, sure] of latest.sensors) map.setFeatureState({ source: "points", id }, { sure });
+    map.setFilter("sensors", ["in", ["get", "id"], ["literal", latest.sensors.map(s => s[0])]]);
   };
   map.on("style.load", apply);
   return {
     map,
-    draw(levels, chosen) { latest = { levels, chosen }; apply(); updateNames(); },
+    draw(levels, chosen, sensors) { latest = { levels, chosen, sensors }; apply(); updateNames(); },
     zoomTo(b) { map.fitBounds(b, { padding: 60, maxZoom: 11, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900 }); },
   };
 }

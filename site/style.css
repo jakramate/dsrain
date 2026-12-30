@@ -89,3 +89,6 @@ summary { padding: 9px 0; }
   #map { height: clamp(230px, 100svh - 60px, 440px); }
   main { grid-template-columns: minmax(0, 1fr) 280px; }
 }
+.dot { flex: none; width: 12px; height: 12px; margin: 0 5px; border-radius: 50%; background: #191919; border: 2px solid #fff; box-shadow: 0 0 0 1px #888; }
+.dot.open { background: #fff; border-color: #191919; box-shadow: 0 0 0 1px #aaa; }
+#card .real { font-weight: 600; }

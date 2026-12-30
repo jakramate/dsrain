@@ -15,9 +15,13 @@ const T = {
     now: "ขณะนี้", tomorrow: "พรุ่งนี้", search: "ค้นหาอำเภอ/เขต", locate: "ตำแหน่งของฉัน",
     legend: "ความหมายของสี", count: n => `${n} อำเภอ`, table: "ดูเป็นตาราง (เรียงจากฝุ่นมากไปน้อย)",
     estimated: "สีทั้งหมดเป็นค่าประมาณจากแบบจำลอง ไม่ใช่ค่าจากเครื่องวัด แบบจำลองมีความละเอียดประมาณ 45 กม. อำเภอใกล้กันจึงมักมีสีเดียวกัน",
-    credit: "ข้อมูล: Open-Meteo / CAMS (Copernicus) · ขอบเขตอำเภอ: OpenGISData-Thailand (CC BY 4.0) · ถนนและแหล่งน้ำ: OpenStreetMap · เกณฑ์สี: ดัชนีคุณภาพอากาศของประเทศไทย",
+    credit: "ข้อมูล: Open-Meteo / CAMS (Copernicus) · เครื่องวัด: Sensor.Community · ขอบเขตอำเภอ: OpenGISData-Thailand (CC BY 4.0) · ถนนและแหล่งน้ำ: OpenStreetMap · เกณฑ์สี: ดัชนีคุณภาพอากาศของประเทศไทย",
     updated: d => `อัปเดตล่าสุด ${d}`, stale: d => `ข้อมูลนี้ไม่เป็นปัจจุบัน อัปเดตล่าสุดเมื่อ ${d}`,
     pick: "แตะอำเภอบนแผนที่ หรือค้นหาชื่ออำเภอ", nodata: "ไม่มีข้อมูล", failed: "โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
+    sure: n => `ยืนยันแล้ว: เครื่องวัด ${n} แห่งให้ค่าตรงกัน`, avgSensor: "ค่าเฉลี่ย 24 ชั่วโมงจากเครื่องวัด",
+    unsure: v => v.length > 1 ? `รอยืนยัน: เครื่องวัดยังอ่านได้ไม่ตรงกัน (${v.join(", ")} µg/m³)` : `รอยืนยัน: เครื่องวัด 1 แห่งอ่านได้ ${v[0]} µg/m³`,
+    modelSays: v => `แบบจำลองประเมินไว้ ${v} µg/m³`, sureKey: "สีจากเครื่องวัดจริง", unsureKey: "มีเครื่องวัด รอยืนยัน", joinMore: "ช่วยเพิ่มเครื่องวัดในอำเภอนี้",
+    sensorNote: "สีจะมาจากเครื่องวัดของอาสาสมัครเมื่อมีอย่างน้อย 2 แห่งในอำเภอให้ค่าตรงกัน ที่เหลือเป็นค่าประมาณจากแบบจำลองที่ละเอียดประมาณ 45 กม. เครื่องวัดราคาย่อมเยาอาจอ่านสูงเมื่ออากาศชื้น",
     avgNow: "ค่าประมาณเฉลี่ย 24 ชั่วโมงล่าสุด", avgDay: "ค่าคาดการณ์เฉลี่ยทั้งวัน",
     up: "▲ แย่ลงจากเมื่อวาน", down: "▼ ดีขึ้นจากเมื่อวาน", same: "● ใกล้เคียงกับเมื่อวาน",
     nomap: "เบราว์เซอร์นี้แสดงแผนที่ไม่ได้ กรุณาค้นหาอำเภอหรือดูจากตารางด้านล่าง",
@@ -37,9 +41,13 @@ const T = {
     now: "Now", tomorrow: "Tomorrow", search: "Find a district", locate: "My location",
     legend: "What the colours mean", count: n => `${n} districts`, table: "View as a table (most dust first)",
     estimated: "All colours are model estimates, not sensor readings. The model's detail is about 45 km, so neighbouring districts often share a colour.",
-    credit: "Data: Open-Meteo / CAMS (Copernicus) · District boundaries: OpenGISData-Thailand (CC BY 4.0) · Roads and water: OpenStreetMap · Colours: Thai Air Quality Index",
+    credit: "Data: Open-Meteo / CAMS (Copernicus) · Sensors: Sensor.Community · District boundaries: OpenGISData-Thailand (CC BY 4.0) · Roads and water: OpenStreetMap · Colours: Thai Air Quality Index",
     updated: d => `Last updated ${d}`, stale: d => `This data is out of date. It was last updated ${d}`,
     pick: "Tap a district on the map, or search for one", nodata: "No data", failed: "The data could not be loaded. Please try again.",
+    sure: n => `Confirmed: sensors at ${n} places agree`, avgSensor: "24-hour average from sensors",
+    unsure: v => v.length > 1 ? `Unconfirmed: sensors do not agree yet (${v.join(", ")} µg/m³)` : `Unconfirmed: a sensor at 1 place reads ${v[0]} µg/m³`,
+    modelSays: v => `The model estimated ${v} µg/m³`, sureKey: "Colour from real sensors", unsureKey: "Has a sensor, unconfirmed", joinMore: "Help add sensors in this district",
+    sensorNote: "A colour comes from volunteers' sensors once at least 2 places in the district agree. The rest are estimates from a model with about 45 km detail. Low-cost sensors can read high in damp air.",
     avgNow: "estimated average, last 24 hours", avgDay: "forecast average for the day",
     up: "▲ Worse than yesterday", down: "▼ Better than yesterday", same: "● About the same as yesterday",
     nomap: "This browser cannot show the map. Please search for a district or use the table below.",
@@ -99,7 +107,10 @@ try { if (localStorage.getItem("lang") === "en") lang = "en"; } catch {}
 const raining = () => mode === "rain";
 const t = () => raining() ? { ...T[lang], ...RAIN[lang] } : T[lang];
 const unit = () => raining() ? (lang === "th" ? "มม." : "mm") : "µg/m³";
-const value = (id, k = day) => data.values[raining() ? byId.get(id).properties.pid : id]?.[k] ?? null;
+// [confirmed value or null, places that agree, all readings]; sensors only speak for "now"
+const sensor = id => (!raining() && day === 0 && sets.sensors?.values[id]) || null;
+const modelled = (id, k = day) => data.values[raining() ? byId.get(id).properties.pid : id]?.[k] ?? null;
+const value = id => sensor(id)?.[0] ?? modelled(id);
 const level = v => { if (v == null) return -1; const i = (raining() ? RAIN_LIMITS : LIMITS).findIndex(x => v <= x); return i < 0 ? 4 : i; };
 const paint = i => i < 0 ? -1 : i + (raining() ? 5 : 0);
 const swatch = i => { const s = el("span", "sw"); s.style.background = COLORS[paint(i)] ?? NONE; return s; };
@@ -122,13 +133,15 @@ function drawCard() {
   card.append(row);
   if (v == null) return;
   card.append(el("p", "", t().advice[i]));
-  const before = raining() ? null : value(chosen, 3);
+  const near = sensor(chosen), sure = near && near[0] != null, before = raining() || sure ? null : modelled(chosen, 3);
+  if (near) card.append(el("p", "real", sure ? `● ${t().sure(near[1])}` : `○ ${t().unsure(near[2])}`));
   if (day === 0 && before != null) {
     const d = v - before, big = Math.max(2, before * 0.1);
     card.append(el("p", "", d > big ? t().up : d < -big ? t().down : t().same));
   }
-  card.append(el("small", "", `${v.toFixed(1)} ${unit()} · ${day || raining() ? t().avgDay : t().avgNow}`));
-  if (!raining()) { const a = el("a", "more", t().joinCard + " →"); a.href = "join.html"; card.append(a); }
+  card.append(el("small", "", `${v.toFixed(1)} ${unit()} · ${sure ? t().avgSensor : day || raining() ? t().avgDay : t().avgNow}`));
+  if (sure && modelled(chosen) != null) card.append(el("br"), el("small", "", t().modelSays(modelled(chosen).toFixed(1))));
+  if (!raining()) { const a = el("a", "more", (near ? t().joinMore : t().joinCard) + " →"); a.href = "join.html"; card.append(a); }
 }
 
 function drawTable() {
@@ -173,12 +186,21 @@ function draw() {
     li.title = `${(raining() ? RAIN_RANGES : RANGES)[i]} ${unit()}`;
     return li;
   }));
+  const sensors = sets.sensors && !raining() && day === 0 ? Object.entries(sets.sensors.values).map(([id, s]) => [id, s[0] != null]) : [];
+  if (sensors.length) {
+    for (const sure of [true, false]) {
+      const li = el("li");
+      li.append(el("span", sure ? "dot" : "dot open"), el("span", "", sure ? t().sureKey : t().unsureKey), el("span", "n", t().count(sensors.filter(s => s[1] === sure).length)));
+      $("legend").append(li);
+    }
+    document.querySelector("[data-t=estimated]").textContent = t().sensorNote;
+  }
   $("names").replaceChildren(...[...byId.values()].map(l => { const o = el("option"); o.value = label(l.properties); return o; }));
   $("updated").textContent = t().updated(when(data.generated));
   const warn = message ? t()[message] : stale() ? t().stale(when(data.generated)) : "";
   $("notice").textContent = warn;
   $("notice").hidden = !warn;
-  view?.draw([...byId.keys()].map(id => [id, paint(level(value(id)))]), chosen);
+  view?.draw([...byId.keys()].map(id => [id, paint(level(value(id)))]), chosen, sensors);
   drawCard();
   if ($("table").open) drawTable();
 }
@@ -269,10 +291,12 @@ $("table").ontoggle = () => { if (data && $("table").open) drawTable(); };
 draw();
 const load = (f, o) => fetch("data/" + f, o).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); });
 Promise.all([load("districts.json"), load("provinces.json"), load("labels.json"), load("pm25.json", { cache: "no-cache" }),
-  load("rain.json", { cache: "no-cache" }).catch(e => { console.warn(e); return null; })]) // dust still works without rain
-  .then(([d, p, n, v, r]) => {
+  load("rain.json", { cache: "no-cache" }).catch(e => { console.warn(e); return null; }),
+  load("sensors.json", { cache: "no-cache" }).catch(() => null)]) // dust still works without either
+  .then(([d, p, n, v, r, s]) => {
     sets.pm = data = v;
     if (r) sets.rain = r;
+    if (s && Date.now() - new Date(s.generated) < STALE_HOURS * 36e5) sets.sensors = s;
     setup(d, p, n);
     r && location.hash === "#rain" ? setMode("rain") : draw();
   })

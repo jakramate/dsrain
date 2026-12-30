@@ -43,3 +43,5 @@ code { background: var(--surface); border: 1px solid var(--line); border-radius:
 .plan { list-style: none; padding: 0; } .plan li { padding: 10px 0 10px 22px; border-left: 2px solid var(--line); position: relative; margin-left: 7px; }
 .plan li::before { content: ""; position: absolute; left: -8px; top: 16px; width: 14px; height: 14px; border-radius: 50%; background: var(--page); border: 2px solid var(--ink2); }
 .plan .now::before { background: var(--ink); border-color: var(--ink); } .plan strong { margin-right: 6px; }
+#filled .sure { fill: var(--l1); stroke: var(--ink); } #filled .unsure { fill: none; stroke: var(--ink); } #filled rect { stroke-width: 1.4; }
+.tally { color: var(--ink); font-weight: 600; }

@@ -5,3 +5,4 @@ static/gboost.joblib
 # rebuilt by the scheduled job
 site/data/pm25.json
 site/data/rain.json
+site/data/sensors.json

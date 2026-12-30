@@ -33,6 +33,8 @@ jobs:
           python-version: "3.13"
       - run: pip install -r pipeline/requirements.txt
       - run: python pipeline/pm25.py
+      - name: Volunteer sensors, or model colours only if this fails
+        run: python pipeline/sensors.py || { echo "::warning::no sensor readings this time"; rm -f site/data/sensors.json; }
       - name: Rain forecast, or the last published one if this fails
         timeout-minutes: 8
         run: |
