@@ -13,6 +13,9 @@
 body { margin: 0 auto; max-width: 1200px; padding: 0 16px 24px; background: var(--page); color: var(--ink);
   font: 16px/1.55 system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Leelawadee UI", Thonburi, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0 10px; }
+nav { display: flex; align-items: center; gap: 8px; }
+#join { white-space: nowrap; padding: 8px 12px; border-radius: 8px; background: var(--ink); color: var(--page); text-decoration: none; }
+#card .more { display: block; margin-top: 6px; font-size: .92rem; color: var(--accent); }
 h1 { font-size: 1.3rem; line-height: 1.35; margin: 0; }
 h2 { font-size: 1rem; margin: 0 0 8px; }
 button, input { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; min-height: 42px; }
@@ -71,6 +74,7 @@ summary { padding: 9px 0; }
 @media (max-width: 740px) {
   body { padding: 0 12px 20px; }
   h1 { font-size: 1.1rem; }
+  header { flex-wrap: wrap; } nav { margin-left: auto; }
   main { display: flex; flex-direction: column; gap: 12px; }
   aside { display: contents; }
   #map { height: clamp(300px, 100svh - 335px, 640px); }

@@ -9,8 +9,9 @@ const RAIN_RANGES = ["0–1", "1.1–5", "5.1–10", "10.1–20", "> 20"];
 const STALE_HOURS = 12;
 const T = {
   th: {
+    join: "ช่วยกันวัดฝุ่น", joinCard: "สีนี้เป็นค่าประมาณ ช่วยทำให้เป็นค่าจริง",
     preview: "ทดลองใช้", previewText: "สีบนแผนที่ยังไม่ได้ตรวจสอบกับสถานีวัดจริง โปรดอย่าใช้ตัดสินใจเรื่องสุขภาพเพียงแหล่งเดียว",
-    title: "วันนี้อากาศแถวบ้านคุณเป็นอย่างไร? (PM2.5 รายอำเภอ)", other: "English",
+    title: "วันนี้อากาศแถวบ้านคุณเป็นอย่างไร (PM2.5 รายอำเภอ)", other: "English",
     now: "ขณะนี้", tomorrow: "พรุ่งนี้", search: "ค้นหาอำเภอ/เขต", locate: "ตำแหน่งของฉัน",
     legend: "ความหมายของสี", count: n => `${n} อำเภอ`, table: "ดูเป็นตาราง (เรียงจากฝุ่นมากไปน้อย)",
     estimated: "สีทั้งหมดเป็นค่าประมาณจากแบบจำลอง ไม่ใช่ค่าจากเครื่องวัด แบบจำลองมีความละเอียดประมาณ 45 กม. อำเภอใกล้กันจึงมักมีสีเดียวกัน",
@@ -30,6 +31,7 @@ const T = {
       "ทุกคนควรหลีกเลี่ยงกิจกรรมกลางแจ้ง หากจำเป็นให้ใช้หน้ากากป้องกันฝุ่น"],
   },
   en: {
+    join: "Help measure", joinCard: "This colour is an estimate. Help make it real",
     preview: "Preview", previewText: "These colours have not been checked against real stations. Please do not rely on them alone for health decisions.",
     title: "How is the air near you? (PM2.5 by district)", other: "ไทย",
     now: "Now", tomorrow: "Tomorrow", search: "Find a district", locate: "My location",
@@ -55,7 +57,7 @@ const T = {
 // The rain view replaces these texts and keeps the rest
 const RAIN = {
   th: {
-    title: "พรุ่งนี้ฝนจะตกไหม? (ฝนรายจังหวัด)", now: "วันนี้", count: n => `${n} จังหวัด`,
+    title: "พรุ่งนี้ฝนจะตกไหม (ฝนรายจังหวัด)", now: "วันนี้", count: n => `${n} จังหวัด`,
     previewText: "การคาดการณ์จากแบบจำลองวิจัย ไม่ใช่คำเตือนพายุหรือน้ำท่วม โปรดติดตามประกาศของกรมอุตุนิยมวิทยา",
     table: "ดูเป็นตาราง (เรียงจากฝนมากไปน้อย)", cols: ["จังหวัด", "", "ระดับ", "มม."],
     estimated: "คาดการณ์ด้วยแบบจำลอง boosting ของ dsRain จากดัชนี BoB และ Sumatra ร่วมกับฝนในสัปดาห์ที่ผ่านมา ทดสอบกับข้อมูล 4 ปีแล้วแม่นกว่าค่าเฉลี่ยตามฤดูกาลเล็กน้อย ทุกอำเภอในจังหวัดเดียวกันมีสีเดียวกัน",
@@ -126,6 +128,7 @@ function drawCard() {
     card.append(el("p", "", d > big ? t().up : d < -big ? t().down : t().same));
   }
   card.append(el("small", "", `${v.toFixed(1)} ${unit()} · ${day || raining() ? t().avgDay : t().avgNow}`));
+  if (!raining()) { const a = el("a", "more", t().joinCard + " →"); a.href = "join.html"; card.append(a); }
 }
 
 function drawTable() {
@@ -146,6 +149,7 @@ function draw() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t()[e.dataset.t]; });
   $("lang").textContent = t().other;
+  $("join").hidden = raining(); // the sensors measure dust only
   $("search").placeholder = t().search;
   $("search").setAttribute("aria-label", t().search);
   if (!data) return;
